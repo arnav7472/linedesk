@@ -29,13 +29,16 @@ const plusYears = (iso: string, years: number) =>
  */
 const yearSaid = (said: string, today: string, date: string) => parseDate(said, plusYears(today, 400)) === date
 
-/** The next year `date`'s month and day exist in: "January 5" said in December is next January; February 29 waits for a leap year. */
+const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+
+/**
+ * `date`'s month and day in the next year they exist in: "January 5" said in December is next January. Every real
+ * date but February 29 is in every year; February 29 waits for the next leap year (2096 → 2104, as 2100 is none).
+ */
 function nextOccurrence(date: string): string {
-  for (let years = 1; years <= 8; years++) {
-    const next = plusYears(date, years)
-    if (parseDate(next, date) === next) return next
-  }
-  return date
+  let year = Number(date.slice(0, 4)) + 1
+  if (date.endsWith('-02-29')) while (!isLeapYear(year)) year++
+  return `${String(year).padStart(4, '0')}${date.slice(4)}`
 }
 
 /** Today in a time zone, YYYY-MM-DD. */
