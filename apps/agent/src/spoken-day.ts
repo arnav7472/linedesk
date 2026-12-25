@@ -20,12 +20,31 @@ export const dayLabel = (iso: string) =>
     timeZone: 'UTC',
   })
 
+const plusYears = (iso: string, years: number) =>
+  `${String(Number(iso.slice(0, 4)) + years).padStart(4, '0')}${iso.slice(4)}`
+
+/**
+ * Whether the caller said the year of `date` (parsed from `said` with `today`): parsed again from a `today` 400 years
+ * later, a year that was said stays, one taken from today moves. 400 years keep leap years and two-digit years the same.
+ */
+const yearSaid = (said: string, today: string, date: string) => parseDate(said, plusYears(today, 400)) === date
+
+/** The next year `date`'s month and day exist in: "January 5" said in December is next January; February 29 waits for a leap year. */
+function nextOccurrence(date: string): string {
+  for (let years = 1; years <= 8; years++) {
+    const next = plusYears(date, years)
+    if (parseDate(next, date) === next) return next
+  }
+  return date
+}
+
 /** Today in a time zone, YYYY-MM-DD. */
 export const todayIn = (timeZone: string, now = Date.now()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 
 /**
- * The day `said` names, from `today` (YYYY-MM-DD): a date (YYYY-MM-DD, "November 17", "11/17"), "today",
+ * The day `said` names, from `today` (YYYY-MM-DD): a date (YYYY-MM-DD, "November 17", "11/17"; without a year the
+ * coming one, so "January 5" said in December is next year's), "today",
  * "tomorrow", "the day after tomorrow", a weekday ("Wednesday", "this Wednesday": the coming one), "the 17th" (the
  * coming one), "this week" / "next week" (its Monday, or with `end` its Sunday). "next Wednesday" can mean this week's
  * or the following week's: then the caller is asked.
@@ -88,7 +107,7 @@ export function resolveDay(said: string, today: string, { end = false } = {}): D
   }
 
   const date = parseDate(s, today)
-  if (date) return { date }
+  if (date) return { date: date < today && !yearSaid(s, today, date) ? nextOccurrence(date) : date }
   return {
     unknown: `Could not tell which day "${said.trim()}" is. Ask the caller for the date (like "Tuesday" or "November 17").`,
   }
