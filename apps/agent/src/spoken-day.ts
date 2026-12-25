@@ -34,11 +34,12 @@ const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || yea
 /**
  * `date`'s month and day in the next year they exist in: "January 5" said in December is next January. Every real
  * date but February 29 is in every year; February 29 waits for the next leap year (2096 → 2104, as 2100 is none).
+ * Null past 9999: a date is YYYY-MM-DD.
  */
-function nextOccurrence(date: string): string {
+function nextOccurrence(date: string): string | null {
   let year = Number(date.slice(0, 4)) + 1
   if (date.endsWith('-02-29')) while (!isLeapYear(year)) year++
-  return `${String(year).padStart(4, '0')}${date.slice(4)}`
+  return year <= 9999 ? `${String(year).padStart(4, '0')}${date.slice(4)}` : null
 }
 
 /** Today in a time zone, YYYY-MM-DD. */
@@ -109,8 +110,9 @@ export function resolveDay(said: string, today: string, { end = false } = {}): D
     }
   }
 
-  const date = parseDate(s, today)
-  if (date) return { date: date < today && !yearSaid(s, today, date) ? nextOccurrence(date) : date }
+  const parsed = parseDate(s, today)
+  const date = parsed && parsed < today && !yearSaid(s, today, parsed) ? nextOccurrence(parsed) : parsed
+  if (date) return { date }
   return {
     unknown: `Could not tell which day "${said.trim()}" is. Ask the caller for the date (like "Tuesday" or "November 17").`,
   }

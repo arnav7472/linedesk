@@ -85,3 +85,12 @@ test('February 29 without a year moves to the next leap year; one that does not 
   expect(resolveDay('February 29', '2096-03-01')).toEqual({ date: '2104-02-29' })
   expect(resolveDay('February 29 2027', '2026-12-24')).toEqual({ unknown: expect.any(String) })
 })
+
+test('a date that would move past 9999 is not guessed', () => {
+  expect(resolveDay('January 5', '9999-12-24')).toEqual({
+    unknown: expect.stringContaining('Could not tell which day'),
+  })
+  expect(resolveDay('February 29', '9996-03-01')).toEqual({
+    unknown: expect.stringContaining('Could not tell which day'),
+  })
+})
